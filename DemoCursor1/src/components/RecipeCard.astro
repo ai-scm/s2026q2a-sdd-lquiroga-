@@ -1,0 +1,31 @@
+---
+import type { Recipe } from '../types/recipe';
+import {
+  categoryLabels,
+  difficultyLabels,
+  formatMinutes,
+  totalTime,
+} from '../lib/labels';
+
+interface Props {
+  recipe: Recipe;
+}
+
+const { recipe } = Astro.props;
+const time = totalTime(recipe);
+---
+
+<article class="recipe-card">
+  <a href={`/recetas/${recipe.slug}`}>
+    <div class="recipe-card__emoji" aria-hidden="true">{recipe.imageEmoji}</div>
+    <div class="recipe-card__body">
+      <h3>{recipe.title}</h3>
+      <p>{recipe.description}</p>
+      <div class="recipe-meta">
+        <span class="badge">{categoryLabels[recipe.category]}</span>
+        <span class="badge">{difficultyLabels[recipe.difficulty]}</span>
+        <span class="badge badge--accent">{formatMinutes(time)}</span>
+      </div>
+    </div>
+  </a>
+</article>

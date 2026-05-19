@@ -1,0 +1,46 @@
+---
+import { recipes } from '../data/recipes';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Recetario — Catálogo de recetas',
+  description = 'Explora recetas con sugerencias personalizadas y ejemplos precargados.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a href="/" class="logo">Recetario<span>.</span></a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="/">Catálogo</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        Demo Astro + TypeScript — {recipes.length} recetas de ejemplo
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  @import '../styles/global.css';
+</style>

@@ -1,0 +1,149 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RecipeCard from '../components/RecipeCard.astro';
+import SuggestionsList from '../components/SuggestionsList.astro';
+import { recipes } from '../data/recipes';
+import { getFeaturedSuggestions, searchExamples } from '../lib/suggestions';
+import { categoryLabels, difficultyLabels } from '../lib/labels';
+
+const featured = getFeaturedSuggestions();
+---
+
+<Layout>
+  <div class="container">
+    <section class="hero">
+      <h1>Tu catálogo de recetas</h1>
+      <p>
+        Explora {recipes.length} recetas de ejemplo, filtra por categoría y descubre
+        sugerencias personalizadas.
+      </p>
+    </section>
+
+    <SuggestionsList title="Sugerencias para empezar" suggestions={featured} />
+
+    <section aria-labelledby="catalog-heading">
+      <h2 id="catalog-heading" class="section-title">Todas las recetas</h2>
+
+      <form class="filters" id="filter-form" role="search">
+        <input
+          type="search"
+          id="search"
+          name="q"
+          placeholder="Buscar por nombre, ingrediente o etiqueta…"
+          autocomplete="off"
+        />
+        <select id="category" name="category" aria-label="Categoría">
+          <option value="">Todas las categorías</option>
+          {
+            Object.entries(categoryLabels).map(([value, label]) => (
+              <option value={value}>{label}</option>
+            ))
+          }
+        </select>
+        <select id="difficulty" name="difficulty" aria-label="Dificultad">
+          <option value="">Cualquier dificultad</option>
+          {
+            Object.entries(difficultyLabels).map(([value, label]) => (
+              <option value={value}>{label}</option>
+            ))
+          }
+        </select>
+        <select id="maxMinutes" name="maxMinutes" aria-label="Tiempo máximo">
+          <option value="">Cualquier tiempo</option>
+          <option value="15">Hasta 15 min</option>
+          <option value="30">Hasta 30 min</option>
+          <option value="60">Hasta 1 hora</option>
+        </select>
+      </form>
+
+      <div class="search-examples">
+        <span>Prueba:</span>
+        {
+          searchExamples.map((example) => (
+            <button type="button" data-example={example}>
+              {example}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="recipe-grid" id="recipe-grid">
+        {recipes.map((recipe) => <RecipeCard recipe={recipe} />)}
+      </div>
+
+      <p class="empty-state" id="empty-state" hidden>
+        No hay recetas que coincidan. Prueba otra búsqueda o quita filtros.
+      </p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { recipes } from '../data/recipes';
+  import { searchRecipes, filterRecipes } from '../lib/suggestions';
+  import {
+    categoryLabels,
+    difficultyLabels,
+    formatMinutes,
+    totalTime,
+  } from '../lib/labels';
+
+  const grid = document.getElementById('recipe-grid')!;
+  const empty = document.getElementById('empty-state')!;
+  const searchInput = document.getElementById('search') as HTMLInputElement;
+  const categorySelect = document.getElementById('category') as HTMLSelectElement;
+  const difficultySelect = document.getElementById('difficulty') as HTMLSelectElement;
+  const maxMinutesSelect = document.getElementById('maxMinutes') as HTMLSelectElement;
+
+  function renderCard(recipe: (typeof recipes)[0]): string {
+    const time = totalTime(recipe);
+    return `
+      <article class="recipe-card">
+        <a href="/recetas/${recipe.slug}">
+          <div class="recipe-card__emoji" aria-hidden="true">${recipe.imageEmoji}</div>
+          <div class="recipe-card__body">
+            <h3>${recipe.title}</h3>
+            <p>${recipe.description}</p>
+            <div class="recipe-meta">
+              <span class="badge">${categoryLabels[recipe.category]}</span>
+              <span class="badge">${difficultyLabels[recipe.difficulty]}</span>
+              <span class="badge badge--accent">${formatMinutes(time)}</span>
+            </div>
+          </div>
+        </a>
+      </article>
+    `;
+  }
+
+  function applyFilters() {
+    const q = searchInput.value;
+    let result = q ? searchRecipes(q) : [...recipes];
+
+    const category = categorySelect.value as (typeof recipes)[0]['category'] | '';
+    const difficulty = difficultySelect.value as (typeof recipes)[0]['difficulty'] | '';
+    const maxMinutes = maxMinutesSelect.value
+      ? Number(maxMinutesSelect.value)
+      : undefined;
+
+    if (category || difficulty || maxMinutes) {
+      const filtered = filterRecipes({ category, difficulty, maxMinutes });
+      const ids = new Set(filtered.map((r) => r.id));
+      result = result.filter((r) => ids.has(r.id));
+    }
+
+    grid.innerHTML = result.map(renderCard).join('');
+    empty.hidden = result.length > 0;
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+  categorySelect.addEventListener('change', applyFilters);
+  difficultySelect.addEventListener('change', applyFilters);
+  maxMinutesSelect.addEventListener('change', applyFilters);
+
+  document.querySelectorAll('[data-example]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      searchInput.value = (btn as HTMLButtonElement).dataset.example ?? '';
+      applyFilters();
+    });
+  });
+</script>

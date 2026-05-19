@@ -1,0 +1,84 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SuggestionsList from '../../components/SuggestionsList.astro';
+import { getAllSlugs, getRecipeBySlug } from '../../data/recipes';
+import { getSimilarRecipes } from '../../lib/suggestions';
+import {
+  categoryLabels,
+  difficultyLabels,
+  formatMinutes,
+  totalTime,
+} from '../../lib/labels';
+
+export function getStaticPaths() {
+  return getAllSlugs().map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const recipe = getRecipeBySlug(slug!);
+
+if (!recipe) {
+  return Astro.redirect('/');
+}
+
+const similar = getSimilarRecipes(recipe);
+const time = totalTime(recipe);
+---
+
+<Layout title={`${recipe.title} — Recetario`} description={recipe.description}>
+  <div class="container recipe-detail">
+    <a href="/" class="back-link">← Volver al catálogo</a>
+
+    <header class="recipe-detail__hero">
+      <span class="recipe-detail__emoji" aria-hidden="true">{recipe.imageEmoji}</span>
+      <h1>{recipe.title}</h1>
+      <p class="lead">{recipe.description}</p>
+      <div class="recipe-meta" style="justify-content: center;">
+        <span class="badge">{categoryLabels[recipe.category]}</span>
+        <span class="badge">{difficultyLabels[recipe.difficulty]}</span>
+        <span class="badge badge--accent">{formatMinutes(time)}</span>
+        <span class="badge">{recipe.servings} raciones</span>
+      </div>
+      <div class="tags-row">
+        {recipe.tags.map((tag) => <span class="badge">#{tag}</span>)}
+      </div>
+    </header>
+
+    <div class="recipe-detail__grid">
+      <section class="recipe-block">
+        <h2>Ingredientes</h2>
+        <ul>
+          {recipe.ingredients.map((item) => <li>{item}</li>)}
+        </ul>
+        <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--color-muted);">
+          Prep: {formatMinutes(recipe.prepTimeMinutes)} · Cocción:{' '}
+          {formatMinutes(recipe.cookTimeMinutes)}
+        </p>
+      </section>
+
+      <section class="recipe-block">
+        <h2>Preparación</h2>
+        <ol>
+          {recipe.steps.map((step) => <li>{step}</li>)}
+        </ol>
+      </section>
+    </div>
+
+    {
+      recipe.tips.length > 0 && (
+        <section class="recipe-block" style="margin-top: 1.5rem;">
+          <h2>Consejos</h2>
+          <ul class="tips-list">
+            {recipe.tips.map((tip) => (
+              <li>{tip}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <div style="margin-top: 2.5rem;">
+      <SuggestionsList title="También te puede interesar" suggestions={similar} />
+    </div>
+  </div>
+</Layout>

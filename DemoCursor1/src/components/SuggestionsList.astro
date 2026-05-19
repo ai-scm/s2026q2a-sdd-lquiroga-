@@ -1,0 +1,30 @@
+---
+import type { Suggestion } from '../lib/suggestions';
+
+interface Props {
+  title: string;
+  suggestions: Suggestion[];
+}
+
+const { title, suggestions } = Astro.props;
+---
+
+{
+  suggestions.length > 0 && (
+    <section class="suggestions-block" aria-labelledby="suggestions-heading">
+      <h2 id="suggestions-heading" class="section-title">
+        {title}
+      </h2>
+      <ul class="suggestion-list">
+        {suggestions.map(({ recipe, reason }) => (
+          <li>
+            <a href={`/recetas/${recipe.slug}`}>
+              {recipe.imageEmoji} {recipe.title}
+            </a>
+            <span class="reason">{reason}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
